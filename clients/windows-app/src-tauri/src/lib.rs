@@ -667,7 +667,8 @@ fn on_agent_event(app: &AppHandle, ev: UiEvent) {
     if let Ok(mut evs) = app.state::<AppState>().recent_events.lock() {
         evs.push(ev.clone());
         if evs.len() > 200 {
-            evs.drain(..evs.len() - 200);
+            let excess = evs.len() - 200;
+            evs.drain(..excess);
         }
     }
     if matches!(ev, UiEvent::Finished { .. }) {
