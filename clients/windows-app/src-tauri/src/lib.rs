@@ -9,6 +9,7 @@
 
 pub mod agent;
 pub mod brain;
+pub mod inbox;
 pub mod locmodel;
 pub mod owner;
 pub mod platform;
@@ -77,6 +78,8 @@ pub struct AppState {
     choice: Mutex<(Option<String>, Option<String>)>,
     /// A speech model download in progress (the brain's Python).
     speech_child: Mutex<Option<std::process::Child>>,
+    /// Recent agent events, for the local task inbox (`inbox` module).
+    recent_events: Mutex<Vec<UiEvent>>,
 }
 
 #[derive(Serialize)]
@@ -661,6 +664,12 @@ fn to_css(shape: OverlayShape, origin: (f64, f64), scale: f64) -> OverlayShape {
 }
 
 fn on_agent_event(app: &AppHandle, ev: UiEvent) {
+    if let Ok(mut evs) = app.state::<AppState>().recent_events.lock() {
+        evs.push(ev.clone());
+        if evs.len() > 200 {
+            evs.drain(..evs.len() - 200);
+        }
+    }
     if matches!(ev, UiEvent::Finished { .. }) {
         stop_talking(&app.state::<AppState>());
     }
@@ -936,6 +945,7 @@ pub fn run() {
                 shortcuts: Mutex::new((None, None)),
                 choice: Mutex::new((None, None)),
                 speech_child: Mutex::new(None),
+                recent_events: Mutex::new(Vec::new()),
             });
             build_tray(&handle, &settings.language)?;
             native_theme(&handle, &settings.theme);
@@ -946,6 +956,7 @@ pub fn run() {
             }
             register_shortcuts(&handle);
             platform::track_foreground();
+            inbox::start(handle.clone(), &app.path().app_config_dir()?);
             restart_brain(&handle);
             Ok(())
         })
