@@ -42,7 +42,13 @@ KOKORO_VOICE = os.environ.get("FF_KOKORO_VOICE", "zf_xiaobei")
 
 
 def log(*args):
-    print(time.strftime("%H:%M:%S"), *args, flush=True)
+    line = time.strftime("%H:%M:%S") + " " + " ".join(str(a) for a in args)
+    print(line, flush=True)
+    try:  # hidden autostart has no console; keep a log file
+        with open(HOME / "bot.log", "a", encoding="utf-8") as f:
+            f.write(line + "\n")
+    except OSError:
+        pass
 
 
 # ---------------------------------------------------------------- inbox ----
@@ -217,7 +223,7 @@ def selftest_tts(text: str) -> int:
 
     kokoro = Kokoro(str(MODELS / "kokoro-v1.0.onnx"), str(MODELS / "voices-v1.0.bin"))
     t0 = time.time()
-    samples, rate = kokoro.create(text, voice=KOKORO_VOICE, lang="zh")
+    samples, rate = kokoro.create(text, voice=KOKORO_VOICE, lang="cmn")
     out = HOME / "selftest-tts.wav"
     import numpy as np
 

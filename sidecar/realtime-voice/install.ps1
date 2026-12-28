@@ -16,16 +16,17 @@ if (-not (Test-Path "$Dest\.venv\Scripts\python.exe")) {
 $SvDir = "$Dest\models\sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17"
 if (-not (Test-Path "$SvDir\model.int8.onnx")) {
     $tar = "$Dest\models\sensevoice.tar.bz2"
-    Invoke-WebRequest "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17.tar.bz2" -OutFile $tar
-    tar -xjf $tar -C "$Dest\models"
+    curl.exe -L --retry 3 -o $tar "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17.tar.bz2"
+    # Windows tar.exe has no bzip2; extract with the venv python
+    & "$Dest\.venv\Scripts\python.exe" -c "import tarfile,sys; tarfile.open(sys.argv[1]).extractall(sys.argv[2])" $tar "$Dest\models"
     Remove-Item $tar
 }
 # Kokoro (~340 MB total)
 if (-not (Test-Path "$Dest\models\kokoro-v1.0.onnx")) {
-    Invoke-WebRequest "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx" -OutFile "$Dest\models\kokoro-v1.0.onnx"
+    curl.exe -L --retry 3 -o "$Dest\models\kokoro-v1.0.onnx" "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx"
 }
 if (-not (Test-Path "$Dest\models\voices-v1.0.bin")) {
-    Invoke-WebRequest "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin" -OutFile "$Dest\models\voices-v1.0.bin"
+    curl.exe -L --retry 3 -o "$Dest\models\voices-v1.0.bin" "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin"
 }
 
 # Hidden autostart at logon
