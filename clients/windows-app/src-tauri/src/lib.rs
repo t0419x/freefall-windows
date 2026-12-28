@@ -231,6 +231,7 @@ fn task_options(st: &AppState, mode: Option<String>, private: Option<String>) ->
         mode,
         private,
         drive_consent: settings.drive_accepted,
+        approval_mode: settings.approval_mode.clone(),
         seconds: settings.task_seconds,
     })
 }

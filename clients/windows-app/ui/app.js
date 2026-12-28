@@ -547,6 +547,7 @@ async function saveSettings() {
     speech_mirror: $("speechMirror").checked,
     coords: $("coords").value,
     log_sessions: $("logSessions").checked,
+    approval_mode: state.settings.approval_mode || "auto",
   };
   try {
     state = await invoke("save_settings", { payload: { settings: s, keys: selectedKeys() } });

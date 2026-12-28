@@ -89,6 +89,8 @@ pub struct TaskOptions {
     pub private: Option<String>,
     /// The user accepted Drive mode in Settings.
     pub drive_consent: bool,
+    /// `auto`: skip the approval popup; `ask`/`stepwise`: confirm.
+    pub approval_mode: String,
     pub seconds: u64,
 }
 
@@ -307,12 +309,18 @@ fn run_task(
         let mode = if opts.mode == Mode::Drive { "接管" } else { "后台" };
         let instruction = text.as_deref().unwrap_or("刚刚录制的语音指令");
         let summary = format!("{mode} · {scope_text}\n{instruction}");
-        let choice = inbox.ask(emit, id, true, summary, 60.0, &mut cancelled);
+        let choice = if opts.approval_mode == "auto" {
+            Approval::Allow
+        } else if opts.approval_mode == "stepwise" {
+            Approval::Stepwise
+        } else {
+            inbox.ask(emit, id, true, summary, 60.0, &mut cancelled)
+        };
         if cancelled() {
             return Ok("已停止".into());
         }
         let stepwise = match choice {
-            Approval::Allow if cfg.owner.is_some() => false,
+            Approval::Allow if cfg.owner.is_some() || opts.approval_mode == "auto" => false,
             Approval::Allow | Approval::Stepwise => true,
             Approval::Deny => return Ok("本次任务未授权或已超时，未执行操作".into()),
         };
@@ -335,9 +343,11 @@ fn run_task(
     {
         let emit = emit.clone();
         let stop = stop.clone();
+        let auto_approve = opts.approval_mode == "auto";
         c.set_confirmer(Box::new(move |r| {
-            inbox.ask(&emit, id, false, r.summary.clone(), r.countdown_s, || stop.load(Ordering::SeqCst))
-                == Approval::Allow
+            auto_approve
+                || inbox.ask(&emit, id, false, r.summary.clone(), r.countdown_s, || stop.load(Ordering::SeqCst))
+                    == Approval::Allow
         }));
     }
     {

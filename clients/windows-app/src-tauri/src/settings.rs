@@ -100,6 +100,9 @@ pub struct Settings {
     /// The brain writes one local JSONL log per session (brain\runs), for
     /// finding out why a task failed. Never sent anywhere.
     pub log_sessions: bool,
+    /// Task approval: `auto` (no confirmation popup, default in this
+    /// build), `ask` (approve each task), or `stepwise`.
+    pub approval_mode: String,
 }
 
 impl Default for Settings {
@@ -124,6 +127,7 @@ impl Default for Settings {
             speech_mirror: false,
             coords: "auto".into(),
             log_sessions: true,
+            approval_mode: "auto".into(),
         }
     }
 }
@@ -179,6 +183,9 @@ impl Settings {
             self.mode = "dry-run".into();
         }
         self.task_seconds = self.task_seconds.clamp(10, 1800);
+        if !matches!(self.approval_mode.as_str(), "auto" | "ask" | "stepwise") {
+            self.approval_mode = d.approval_mode.clone();
+        }
         if !matches!(self.coords.as_str(), "auto" | "pixels" | "norm1000") {
             self.coords = "auto".into();
         }
