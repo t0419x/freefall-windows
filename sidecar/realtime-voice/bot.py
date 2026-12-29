@@ -172,6 +172,13 @@ async def run_bot():
 
         async def _run(self, text: str):
             try:
+                from fastpath import try_fastpath
+
+                hit = await asyncio.to_thread(try_fastpath, text)
+                if hit:
+                    log("fastpath:", hit)
+                    await self.push_frame(TextFrame(hit["reply"]))
+                    return
                 await self.push_frame(TextFrame("收到，我来做"))
                 task_id = await asyncio.to_thread(submit_task, text)
                 log("task", task_id, text)
@@ -182,8 +189,24 @@ async def run_bot():
             log("speak:", reply)
             await self.push_frame(TextFrame(reply))
 
+    mic_index = None
+    try:  # pin the real microphone; never a virtual cable by accident
+        import pyaudio
+
+        pa = pyaudio.PyAudio()
+        want = os.environ.get("FF_MIC_NAME", "Realtek")
+        for i in range(pa.get_device_count()):
+            info = pa.get_device_info_by_index(i)
+            if info["maxInputChannels"] > 0 and want in info["name"] and "麦克风" in info["name"]:
+                mic_index = i
+                break
+        log("mic device:", mic_index, pa.get_device_info_by_index(mic_index)["name"] if mic_index is not None else "default")
+        pa.terminate()
+    except Exception as e:
+        log("mic pin failed, using default:", e)
     transport = LocalAudioTransport(
         LocalAudioTransportParams(
+            input_device_index=mic_index,
             audio_in_enabled=True,
             audio_out_enabled=True,
             vad_analyzer=SileroVADAnalyzer(),
@@ -243,7 +266,13 @@ def main() -> int:
     ap.add_argument("--selftest-tts", metavar="TEXT")
     ap.add_argument("--selftest-task", metavar="TEXT")
     ap.add_argument("--health", action="store_true")
+    ap.add_argument("--selftest-fastpath", metavar="TEXT")
     args = ap.parse_args()
+    if args.selftest_fastpath:
+        from fastpath import try_fastpath
+
+        print(try_fastpath(args.selftest_fastpath))
+        return 0
     if args.health:
         print(inbox("GET", "/health"))
         return 0
